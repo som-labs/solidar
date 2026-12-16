@@ -28,7 +28,7 @@ if (!file_exists($logFile)) {
 }
 
 header('Content-Type: text/plain');
-header('Content-Disposition: attachment; filename="PVGIScalls.txt"');
+header('Content-Disposition: attachment; filename="PVGIScalls_test.txt"');
 header('Content-Length: ' . filesize($logFile));
 readfile($logFile);
 ?>

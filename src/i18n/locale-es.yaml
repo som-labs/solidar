@@ -23,8 +23,6 @@ HOME:
     su inclinación y orientación
     el consumo eléctrico y la tarifa
     y genera un informe con el número de paneles
-    el coste de la instalación y el ahorro potencial.
-
   IS_IT_WORTH_BUTTON: Ir a las herramientas de simulación
   SIMULATION_TOOLS_TITLE: Herramientas de simulación
   SIMULATION_TOOLS_INDIVIDUAL: Simulador para Consumo Individual
@@ -273,9 +271,9 @@ Balance:
       optar a la subvención de los Fondos Next Generation este porcentaje ha de ser
       siempre superior al 80%
     autoconsumoMedioAnual: Porcentaje medio de la energía fotovoltaica que se consume
-      al año (no siempre se consume toda).
-    autosuficienciaMediaAnual: Porcentaje medio de la energía consumida proveniente
-      de los paneles solares. Es una medida de independencia respecto a la red eléctrica
+      al año versus la energía total producida (no siempre se consume toda)
+    autosuficienciaMediaAnual: Porcentaje medio de la energía fotovoltaica consumida directamente
+      de los paneles versus la energía total requerida. Es una medida de independencia respecto a la red eléctrica
     autosuficienciaMaxima: La autosuficiencia máxima que se podría alcanzar si todo
       el excedente fotovoltaico se pudiera consumir (bien con baterías y/o cambiando
       los hábitos de consumo).\nSe alcanza el número máximo teórico de paneles al
@@ -324,6 +322,7 @@ Economico:
     precioInstalacion: Precio de la instalación
 
   TOOLTIP:
+    precioInstalacionCorregido: Precio de la instalación que se considera mas adecuado para el cálculo del ahorro. Se corrige el precio de la instalación en función de la potencia instalada y el tipo de panel utilizado. Si el precio corregido es distinto al precio propuesto se muestra este campo para que puedas decidir si quieres utilizarlo o no.
     gastoSinPlacasAnual: El gasto anual en electricidad sin paneles solares. Solo
       se tiene en cuenta la parte variable de la factura
     gastoConPlacasAnual: El gasto anual estimado en electricidad con paneles solares.
@@ -457,6 +456,7 @@ LOCATION:
     que cada una de ellas puede tener una orientación respecto al sur distinta. Revisa
     que los datos del resumen son correctos.
   ERROR_DEFINE_BASE: Debes definir las bases solares antes de continuar
+  ERROR_PANELES_BASE: Todas las bases deben tener un numero entero de paneles
   NOT_ENOUGH_AREA: No es posible poner paneles de {{largo}} por {{ancho}} con margen
     lateral de {{margen}} en este area. Redefine el área disponible, el tipo de panel
     a utilizar o el margen lateral en los parametros de la aplicación.
@@ -577,8 +577,8 @@ ENERGY_BALANCE:
   SUMMARY_TITLE: Datos de la cubierta
   SUMMARY_TOOLTIP_INFO: Información detallada del área seleccionada
   SUMMARY_FOOTER: |
-    {{paneles}} paneles<br />
-    Potencia instalada: {{potencia}}
+
+  ERROR_NUMERO_PANELES: El número de paneles debe ser mayor o igual a uno e idealmente menor que los {{maximo}} paneles que estimamos se pueden instalar en el area definida
   FOOTER_BUTON_MAXIMO: Configuración máxima ({{paneles}})
   FOOTER_BUTON_OPTIMO: Recupera optimizador
   TITLE_GRAFICO_CONSUMOGENERACION3D: Gráfico detallado de uso eléctrico y producción
@@ -595,12 +595,17 @@ ENERGY_BALANCE:
   LABEL_AUTOCONSUMO: Uso directo energía
   LABEL_ENERGIA_RED: Energía obtenida de la red
   LABEL_ENERGIA_PANELES: Energía obtenida de los paneles
+  LABEL_BATERIA: Batería
+  LABEL_PERDIDAS: Pérdidas
   TITLE_HOURLY_ENERGY_BALANCE: Balance horario
   TITLE_HOURLY_PERIODO: Periodo
   LABEL_HOURLY_PRODUCTION_YEAR: Producción horaria media anual
   LABEL_HOURLY_CONSUMPTION_YEAR: Uso horario medio anual
   LABEL_HOURLY_PRODUCTION_MONTH: Producción horaria media del mes
   LABEL_HOURLY_CONSUMPTION_MONTH: Uso horario medio del mes
+  TITLE_BATERY_MAP: Estado de carga de la batería
+  DESCRIPTION_BATERIA: El siguiente gráfico muestra el estado de carga de la batería en cada momento
+  HOOVER_MAPA_BATERIA_MONTH_DAY: SOC
   VALUE_FULL_YEAR: Media anual
   TITLE_YEAR_ENERGY_BALANCE: Balance energético anual
   DESCRIPTION_YEAR_ENERGY_BALANCE: |
@@ -654,11 +659,13 @@ ENERGY_BALANCE:
     ENERGIA_RED: Energía de la red
     USO_NOCTURNO: Uso eléctrico nocturno
     USO_TOTAL: Uso de la energía total
+    BATERIA: Batería
+    PERDIDAS: Pérdidas
 
 ECONOMIC_BALANCE:
   TITLE: Balance Económico
   DESCRIPTION: |
-    A continuación conocerás cuánto te costará la instalación, cuánto te ahorrarás anualmente en la factura y en cuánto tiempo recuperarás la inversión. Debes tener en cuenta las posibles subvenciones que puedas pedir en el momento de la instalación, las bonificaciones de IBI (si el ayuntamiento las ofrece) y las herramientas para obtener descuentos por los <a href='https://es.support.somenergia.coop/article/1398-que-son-los-excedentes-no-compensados' target='_blank'>excedentes no compensados</a> como el <a href='https://es.support.somenergia.coop/article/1372-que-es-el-flux-solar' target='_blank'>Flux Solar</a>, baterías virtuales o hucha solar en caso de que tu comercializadora lo ofrezca.
+    A continuación conocerás cuánto te costará la instalación, cuánto te ahorrarás anualmente en la factura y en cuánto tiempo recuperarás la inversión. Debes tener en cuenta las posibles subvenciones que puedas pedir en el momento de la instalación, las bonificaciones de IBI (si el ayuntamiento las ofrece) y las herramientas para obtener descuentos por los <a href='https://es.support.somenergia.coop/article/1398-que-son-los-excedentes-no-compensados' target='_blank'>excedentes no compensados</a> provenientes del <a href='https://es.support.somenergia.coop/article/1372-que-es-el-flux-solar' target='_blank'>Flux Solar</a>, baterías virtuales o hucha solar en caso de que tu comercializadora lo ofrezca.
   TITLE_IBI: Reducción del IBI
   DESCRIPTION_IBI: |
     Si instalas paneles solares es posible que puedas optar a una bonificación sobre el IBI. <a href='https://fundacionrenovables.org/averigua-municipio-bonifica-ibi-icio-autoconsumo/' target='_blank'>¿Dónde encuentro la bonificación que me corresponde por municipio?</a><br />
@@ -673,7 +680,11 @@ ECONOMIC_BALANCE:
     del precio del mercado. Además, no tiene en cuenta tasas y/o gastos adicionales
     que puedan aparecer.
   IVA_INCLUDED: (IVA incluido)
-
+  TITLE_BATERY_COST: Precio de la batería
+  DESCRIPTION_BATERY_COST: Se estima que una batería de {{capacidad}} de capacidad podría tener un coste con instalación incluida de
+  LABEL_BATERY_COST: Coste de la batería (€ con IVA)
+  HELP_BATERY: Cuidado con este detalle
+  HELP_BATERY_DESCRIPTION: El precio estimado que proponemos se basa en un precio de {{precioUnitario}} €/kWh de capacidad mas {{precioInstalacion}} € de instalación con IVA incluido pero, dada la volatilidad del mercado, puedes poner el valor que consideres mas adecuado en este campo. <br><br>Las baterías tienen una vida útil estimada de {{vidaUtil}} años, por lo que, en el caso de que el periodo de amortización de la instalación sea superior, se incluirá una nueva inversión del mismo valor en el año {{vidaUtil}}.
   PROMPT_INSTALLATION_COST: Si tienes una oferta diferente, puedes cambiar el valor
     del importe en el siguiente campo.
   ADVICE_PRICE_TITLE: Tener en consideración
@@ -684,8 +695,10 @@ ECONOMIC_BALANCE:
     Este es el número de años que tardarás en recuperar la inversión realizada
   PROMPT_AMORTIZATION_TIME: Los paneles tienen una vida útil de 20 a 30 años (si se
     mantienen correctamente)
+  PROMPT_AMORTIZATION_TIME_CON_BATERIA: Para la batería se ha considerado una vida útil de {{vidaUtil}} años, por lo que si el periodo de amortización de la instalación es superior, se incluirá una nueva inversión del mismo valor cada {{vidaUtil}} años.
   WARNING_AMORTIZATION_TIME: Esta configuración recupera la inversión en un tiempo
     superior a 20 años.
+  WARNING_CAMBIO_PRECIOS: Es posible que tenga que verificar el valor de la subvención recibida
   LABEL_INSTALLATION_COST: Coste previsto de la instalación (€ con IVA)
   TITLE_VIRTUAL_BATTERY: Excedentes no compensados
   DESCRIPTION_VIRTUAL_BATTERY: |
@@ -728,8 +741,7 @@ ECONOMIC_BALANCE:
   LABEL_FOOTER_VAN: 'Valor actual neto (VAN): {{VANProyecto}}'
   LABEL_FOOTER_TIR: 'Tasa interna de retorno (TIR): {{TIRProyecto}}'
   MSG_NO_FINANCE: |
-    Un número de paneles excesivo provoca que el retorno de la inversión no se obtenga antes de {{periodo}} años por lo que el resultado financiero no es significativo. Por favor reduzca el número de paneles, lo que reducirá la inversión, o aumente el consumo de energía, para incrementar el ahorro. De ese modo mejorará el cashflow.
-
+    Un número de paneles excesivo o el coste de la batería si la hubiera, provoca que el retorno de la inversión no se obtenga antes de {{periodo}} años por lo que el resultado financiero no es significativo. Por favor reduzca el número de paneles o quite la batería, lo que reducirá la inversión, o aumente el consumo de energía, para incrementar el ahorro. De ese modo mejorará el cashflow.
   HELP_TITLE_TIR: Tasa interna de retorno
   HELP_TIR: |
     La Tasa Interna de Retorno (TIR) es la tasa de descuento que iguala el VAN de un proyecto de inversión a cero. En otras palabras, es la tasa de rendimiento que hace que el valor presente de los flujos de efectivo futuros sea igual a la inversión inicial.<br />
@@ -750,14 +762,15 @@ SUMMARY:
   LABEL_AREAS_ESCOGIDAS_zero: área escogida
   LABEL_AREAS_ESCOGIDAS_one: <strong>Un</strong> área escogida
   LABEL_AREAS_ESCOGIDAS_other: <strong>{{count}}</strong> áreas escogidas
-  LABEL_AREAS_DISPONIBLES_one: 'de <strong>un</strong> área disponible'
-  LABEL_AREAS_DISPONIBLES_other: 'de <strong>{{count}}</strong> áreas disponibles'
+  LABEL_AREAS_DISPONIBLES_one: ' de <strong>un</strong> área disponible'
+  LABEL_AREAS_DISPONIBLES_other: ' de <strong>{{count}}</strong> áreas disponibles'
   LABEL_PANELES_SUGERIDOS_zero: paneles solares
   LABEL_PANELES_SUGERIDOS_one: '<strong>Un</strong> panel solar'
   LABEL_PANELES_SUGERIDOS_other: '<strong>{{count}}</strong> paneles solares'
   LABEL_PRODUCCION_ANUAL: kwh <br />produccion anual
   LABEL_PRODUCCION: <strong>{{produccion}}</strong> producción anual
   LABEL_POTENCIA: <strong>{{potencia}}</strong> potencia total instalada
+  LABEL_BATERIA: Batería instalada de <strong>{{capacidad}}</strong>
   LABEL_COSTE: <strong>{{coste}}</strong> coste de la instalación
   TITLE_CONSUMO: Consumo
   DESCRIPTION_CONSUMO: ''
@@ -792,12 +805,14 @@ BASIC:
   LABEL_AÑOS: Años
   LABEL_REQUIRED: Requerido
   LABEL_NUMBER: Pon un número mayor o igual que cero
+  LABEL_RANGO: Entre {{min}} y {{max}}
   LABEL_ACCIONES: Acciones
   LABEL_INFO: Info
   main_TAB_noMostrarMas: No volver a mostrar este mensaje
   valor_true: Verdadero
   valor_false: Falso
   LABEL_NO_ROWS: Sin datos
+  LABEL_DELETE: Borrar
 
 GRAPHICS:
   LABEL_CONSUMPTION: Uso eléctrico
@@ -817,6 +832,9 @@ PARAMETROS:
     perdidasSistema: Pérdidas estimadas de la instalación en %
     interesVAN: Interés base (%) para calculo de VAN
     margen: Margen de instalación en metros
+    bateriaPrecioUnitario: € por kWh de capacidad
+    bateriaPrecioInstalacion: Precio instalación en €
+    bateriaVidaUtil: Años de vida útil de la bateria
   TOOLTIP:
     impuestoElectrico: El impuesto especial sobre la electricidad
     IVAEnergia: El IVA que se repercute por el gasto en electricidad
@@ -825,6 +843,9 @@ PARAMETROS:
       de algunos componentes, condiciones adversas, inversores deficientes, etc.
     interesVAN: Tasa de descuento a aplicar en el cálculo del valor actual neto
     margen: Distancia mantenida alrededor de la instalación a efectos de mantenimiento
+    bateriaPrecioUnitario: Se utilizará para un cálculo estimado de coste de la batería
+    bateriaPrecioInstalacion: Se utilizará para un cálculo estimado de coste de la batería
+    bateriaVidaUtil: Se utilizará para tener en cuenta la renovación de la batería al cabo de estos años
 
 CONTACTO:
   DIALOG_TITLE: Formulario de contacto
@@ -891,8 +912,10 @@ GRAFICOS:
   LABEL_graficasGastoSinPaneles: Gasto sin paneles
   LABEL_graficasExcedente: Excedente
   LABEL_graficasDeficit: Energía de la red
-  LABEL_graficasAutoconsumo: Autoconsumo
+  LABEL_graficasAutoconsumo: Autoconsumo directo
   LABEL_graficasCompensacion: Compensación simplificada
+  LABEL_graficasDescargas: Obtenido de la batería
+  LABEL_graficasCargas: Enviado a la batería
   LABEL_SALDO_VIRTUAL_BATTERY: Descuentos disponibles
   LABEL_EXTRACCION_VIRTUAL_BATTERY: Descuento aplicado
 
@@ -935,6 +958,7 @@ REPORT:
   DADES_DIRECCIO: Dirección
   US_TITLE: Uso de la energía
   US_ANUAL: 'Uso de la energía anual:'
+  BATERIA: Información de la batería instalada
   US_HORAS_SOL: Uso de la energía en horas solares
   FEE_TITLE: Precios aplicados (€/kWh)
   INSTALACIO_TITLE: Características instalación propuesta
@@ -942,7 +966,9 @@ REPORT:
   INSTALACIO_POTENCIA: Potencia total instalada
   INSTALACIO_POTENCIA_UNITARIA: Potencia unitaria por panel
   INSTALACIO_ANUAL: Generación anual
-  INSTALACIO_COST: Coste aproximado (IVA incluido)
+  INSTALACIO_COST: Coste fotovoltaica aproximado (IVA incluido)
+  BATERY_CAPACIDAD: Capacidad batería
+  BATERY_COST: Coste batería aproximado (IVA incluido)
   ESTUDI_TITLE: Estudio energético - económico
   ESTUDI_EXCEDENT: Excedente
   ESTUDI_DESCUENTO: Descuento aplicado
@@ -966,17 +992,14 @@ REPORT:
   COMPENSADO: Recuperado por compensación simplificada
   AUTOCONSUMO: Ahorrado por autoconsumo
 
-  ADVISE: Para sacar el máximo rendimiento a tu intalación deberías desplazar el uso
-    eléctrico a las horas de mayor producción fotovoltaica y recuerda que la energía
-    más sostenible es aquella que no se utiliza.
-  PROPERESPASES_TITLE: Próximos pasos
+  ADVISE: "Para sacar el máximo provecho de tu instalación, sería interesante trasladar el uso eléctrico a las horas de producción fotovoltaica. Si esto no es posible, o insuficiente, valora incluir una batería en tu instalación o reemplazar el aire acondicionado, el agua caliente o la cocina con equipos que funcionan con electricidad.<br /> En todo caso, recuerda que la energía más sostenible es la energía que no se utiliza."
+  PROPERESPASES_TITLE: Recomendaciones
   PROPERESPASES_DESCRIPTION: ¿Qué ofrecemos a través de Som Energía?
-  PROPERESPASES_TEXT: |
-    Consulta nuestros servicios a través del apartado produce energía de nuestra página web:
-    <ul>
-    <li> Instalaciones individuales </li>
-    <li> Generation kWh</li>
-    </ul>
+  PROPERESPASES_TEXT: "Te ponemos en contacto con una empresa especializada a través de nuestra Red de Empresas de Instalación.
+    <br />Aprovecha el <strong>3% de descuento </strong>¡Que ofrecen a los miembros de Som Energia!\n<ul>\n
+    <li>Información sobre la <a href='https://www.somenergia.coop/es/servicios/red-instaladoras' target='_blank'>Red de Empresas de Instalación.</a>.\n</li>\n\
+    <li>Te ponemos en contacto con ellos mediante este <a href='https://docs.google.com/forms/d/e/1FAIpQLSerk9jXg1NvDMEBdZ636icONXzHXJG08R8bIMa_tUMo_MNRiA/viewform' target='_blank'>formulario</a></li></ul>"
+
   AUTOGENERACIO_TITLE: Información general sobre autogeneración
   AUTOGENERACIO_TEXT: Puedes encontrar información general sobre
   AUTOGENERACIO_TEXT_STRONG: qué es y cómo funciona el autoconsumo en los siguientes
@@ -1016,3 +1039,47 @@ REPORT:
   ANY: año
   ANYS: años
   RETURN: Volver a la simulación
+
+Bateria:
+  TITLE: Batería
+  DESCRIPTION: |
+    Las baterías permiten almacenar la energía producida por los paneles solares para su uso posterior. De esta forma, puedes aumentar tu autoconsumo y reducir tu dependencia de la red eléctrica, especialmente durante las horas en las que no hay producción fotovoltaica (por ejemplo, durante la noche). Sin embargo, es importante tener en cuenta que las baterías pueden aumentar significativamente el coste de la instalación y que su vida útil suele ser menor que la de los paneles solares.<br /><br>
+    El algoritmo de carga y descarga de la batería es el básico, cuando hay excedente se utiliza para cargar y cuando hay deficit se descarga, no hay una aplicación óptima de posibles mejoras por precios en cada hora.
+  DETALLES: A continuación algunos detalles técnicos típicos de una batería.<br />Puedes cambiar su capacidad y cualquiera de sus características según tu propio criterio.
+  DETALLES_TECNICOS: Detalles técnicos de la batería
+  LABEL_CREATE: Añadir batería
+  LABEL_DELETE: Borrar batería
+  LABEL_DATOS_SIN_BATERIA: Datos sin batería
+  LABEL_MEDIANA_EXCEDENTE_INVIERNO: 'Mediana excedente diario invierno: {{excedente}}'
+  LABEL_MEDIANA_EXCEDENTE_INTERMEDIO: 'Mediana excedente diario intermedio: {{excedente}}'
+  LABEL_MEDIANA_EXCEDENTE_VERANO: 'Mediana excedente diario verano: {{excedente}}'
+  LABEL_MINIMO_EXCEDENTE: 'Excedente diario mínimo anual: {{excedente}}'
+  LABEL_MEDIANA_EXCEDENTE: 'Excedente diario mediana anual: {{excedente}}'
+  LABEL_MAXIMO_EXCEDENTE: 'Excedente diario máximo anual: {{excedente}}'
+  LABEL_DATOS_CON_BATERIA: Datos con batería de <strong>{{capacidad}}</strong>
+  TITLE_CONFIGURACION: Configuración de la batería
+  MSG_ERROR_BATERIA: Validación batería
+  TOOLTIP_BUTTON_NUEVA_BATERIA: Boton para añadir una batería a la configuración
+  TOOLTIP_BUTTON_BORRA_BATERIA: Boton para quitar la batería de la configuración
+  TITLE_SECTION_CAPACIDAD: CAPACIDAD
+  TITLE_SECTION_SOC: LIMITES DE CARGA (SOC)
+  TITLE_SECTION_RENDIMIENTO: RENDIMIENTO
+  TITLE_SECTION_POTENCIA: POTENCIA MAXIMA
+  LABEL_TITLE_PROFILE_DAY: Perfil diario de carga de batería
+  LABEL_TITLE_MAP_MONTH_DAY: Mapa de estado de carga batería en kWh
+  PROP:
+    capacidad: Capacidad total
+    socMax: SOC máximo
+    socMin: SOC mínimo
+    eficiencia: Eficiencia round-trip
+    precio: Precio de la batería en euros
+    maxCargaKw: Carga máxima
+    maxDescargaKw: Descarga máxima
+  TOOLTIP:
+    capacidad: Capacidad nominal del fabricante
+    socMax: Limite superior de carga
+    socMin: Estado de carga mínimo
+    eficiencia: Energía descargada / energía almacenada
+    precio: Precio de la batería en euros
+    maxCargaKw: Potencia máxima de carga en kW
+    maxDescargaKw: Potencia máxima de descarga en kW

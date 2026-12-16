@@ -10,7 +10,7 @@ import Instalacion from './Instalacion'
 const maxNumberCashFlow = 50
 
 class Economico {
-  constructor() {
+  constructor(inLoop) {
     this._name = 'Economico'
     // Inicializa la tabla indice de acceso
     this.idxTable = Array(365)
@@ -28,7 +28,6 @@ class Economico {
     }
 
     //Este array contiene lo pagado por consumo, lo cobrado por compensacion y el balance neto sin tener en cuenta posibles limites
-
     this.diaHoraPrecioOriginal = Array.from(Array(365), () => new Array(24).fill(0))
     this.diaHoraPrecioConPaneles = Array.from(Array(365), () => new Array(24).fill(0))
     this.diaHoraTarifaOriginal = Array.from(Array(365), () => new Array(24).fill(0))
@@ -55,9 +54,15 @@ class Economico {
 
     //A efectos de fechas (fines de semana) por ahora usamos el TipoConsumo[0]
     let _tc = TCB.TipoConsumo[0]
-    if (TCB.tipoTarifa === '2.0TD') TCB.consumo.periodo = new Array(3).fill(0)
-    else TCB.consumo.periodo = new Array(6).fill(0)
-
+    if (TCB.tipoTarifa === '2.0TD') {
+      TCB.consumo.periodo = new Array(3).fill(0)
+      TCB.consumo.maxPotenciaOriginal = new Array(3).fill(0)
+      TCB.consumo.maxPotenciaNueva = new Array(3).fill(0)
+    } else {
+      TCB.consumo.periodo = new Array(6).fill(0)
+      TCB.consumo.maxPotenciaOriginal = new Array(6).fill(0)
+      TCB.consumo.maxPotenciaNueva = new Array(6).fill(0)
+    }
     //Vamos a calcular el precio de la energia cada dia
     for (let dia = 0; dia < 365; dia++) {
       this.idxTable[dia].consumoOriginal = 0
@@ -102,7 +107,13 @@ class Economico {
 
           // Store energia consumed by fee period
           TCB.consumo.periodo[idxPeriodo - 1] += TCB.consumo.diaHora[dia][hora]
-          if (idxPeriodo > 6) console.log(dia, hora)
+          // Store maxima potencia demandada por periodo antes de los paneles
+          TCB.consumo.maxPotenciaOriginal[idxPeriodo - 1] = Math.max(
+            TCB.consumo.maxPotenciaOriginal[idxPeriodo - 1],
+            TCB.consumo.diaHora[dia][hora],
+          )
+
+          if (idxPeriodo > 6) console.log('IDX Periodo > 6', dia, hora)
 
           // Determinamos el precio de esa hora (la tarifa) segun sea el balance es decir teniendo en cuanta los paneles. Si es negativo compensa
           if (TCB.balance.diaHora[dia][hora] < 0) {
@@ -119,6 +130,13 @@ class Economico {
             this.idxTable[dia].compensado += this.diaHoraPrecioConPaneles[dia][hora]
           } else {
             //Demandamos energia de la red de distribucion
+
+            // Store maxima potencia demandada por periodo despues de los paneles
+            TCB.consumo.maxPotenciaNueva[idxPeriodo - 1] = Math.max(
+              TCB.consumo.maxPotenciaNueva[idxPeriodo - 1],
+              TCB.balance.diaHora[dia][hora],
+            )
+
             this.diaHoraTarifaConPaneles[dia][hora] =
               this.diaHoraTarifaOriginal[dia][hora]
             this.diaHoraPrecioConPaneles[dia][hora] =
@@ -136,6 +154,10 @@ class Economico {
       }
     }
 
+    // console.log('AYUDA POTENCIA?', TCB.consumo.periodo)
+    // console.log('AYUDA POTENCIA original?', TCB.consumo.maxPotenciaOriginal)
+    // console.log('AYUDA POTENCIA nueva?', TCB.consumo.maxPotenciaNueva)
+
     this.consumoOriginalMensual = this.resumenMensual('consumoOriginal')
     this.consumoConPlacasMensual = this.resumenMensual('consumoConPlacas')
     this.compensadoMensual = this.resumenMensual('compensado')
@@ -146,11 +168,12 @@ class Economico {
       TCB.produccion.potenciaTotalInstalada,
     )
     this.precioInstalacionCorregido = this.precioInstalacion
+    this.precioBateria = TCB.bateria ? TCB.bateria.precio : 0
 
     //Se debe corregir que si la comercializadora limita economicamente la compensacion al consumo o compensar mediante bateria virtual
 
     this.correccionExcedentes(TCB.coefHucha, TCB.cuotaHucha)
-    this.calculoFinanciero(100, 100)
+    this.calculoFinanciero(100, 100, inLoop)
   }
 
   /** Función para la gestion economica de excedentes de cada mes
@@ -162,10 +185,13 @@ class Economico {
     const _cuotaHucha = (cuotaHucha * (100 + TCB.parametros.IVAInstalacion)) / 100
 
     for (let i = 0; i < 12; i++) {
+      //Calculamos el precio del consumo con placas aumentado por la cuota de la hucha
       const consumoConCuota = this.consumoConPlacasMensual[i] + _cuotaHucha
+
       if (consumoConCuota < 0) {
-        //el excedente supera lo que hay que pagar
+        //el precio del excedente mensual supera lo que hay que pagar
         this.perdidaMes[i] = -consumoConCuota //en principio no se compensa y es perdida
+
         this.compensadoMensualCorregido[i] =
           this.compensadoMensual[i] + this.perdidaMes[i] + _cuotaHucha
 
@@ -175,7 +201,7 @@ class Economico {
         if (i === 0) {
           this.huchaSaldo[i] = huchaMes //Se asume que el saldo de enero es cero.
         } else {
-          this.huchaSaldo[i] = this.huchaSaldo[i - 1] + huchaMes
+          this.huchaSaldo[i] = this.huchaSaldo[i - 1] + huchaMes //El saldo de la hucha es el saldo del mes anterior mas lo que se ha podido meter en la hucha este mes
         }
         this.perdidaMes[i] -= huchaMes //El resto del coefHucha se asume como perdidas
       } else {
@@ -226,7 +252,7 @@ class Economico {
    * @param {number} coefEnergia Porcentaje de la inversión total que correponde a la Finca
    * @param {number} coefInversion Porcentaje del la producción total de energia que corresponde a la Finca
    */
-  calculoFinanciero(coefEnergia, coefInversion) {
+  calculoFinanciero(coefEnergia, coefInversion, inLoop) {
     //Es un participe que invierte pero no recibe energia. ¿existe?
     if (coefEnergia == 0) {
       this.VANProyecto = 'N/A'
@@ -291,8 +317,10 @@ class Economico {
 
     let i = 1
     let unFlow = {}
+
     //InversionReal includes IVA
-    const inversionReal = -this.precioInstalacionCorregido * (coefInversion / 100)
+    const inversionReal =
+      -this.precioInstalacionCorregido * (coefInversion / 100) - this.precioBateria
 
     unFlow = {
       ano: i,
@@ -330,7 +358,12 @@ class Economico {
       unFlow.ano = ++i
       unFlow.ahorro = this.ahorroAnual
       unFlow.previo = lastPendiente
-      unFlow.inversion = 0 //LONGTERM: Cuidado probablemente en caso de prestamo cambie
+
+      if (this.precioBateriao > 0 && unFlow.ano % TCB.parametros.bateriaVidaUtil == 0) {
+        unFlow.inversion = this.precioBateria
+      } else {
+        unFlow.inversion = 0 //LONGTERM: Cuidado probablemente en caso de prestamo cambie
+      }
       if (i == 2) {
         //La subvención se cobra con suerte despues de un año
         //unFlow.subvencion = (valorSubvencion * coefInversion) / 100
@@ -347,7 +380,7 @@ class Economico {
       } else {
         unFlow.IBI = 0
       }
-      cuota = unFlow.ahorro + unFlow.IBI + unFlow.subvencion
+      cuota = unFlow.ahorro + unFlow.IBI + unFlow.subvencion - unFlow.inversion
       cuotaPeriodo.push(cuota)
       unFlow.pendiente = unFlow.previo + cuota
       this.cashFlow.push(unFlow)
@@ -369,11 +402,13 @@ class Economico {
       }
     } else {
       this.periodoAmortizacion = -maxNumberCashFlow
-      alert(
-        'Probable número excesivo de paneles en la simulación -> retorno > ' +
-          maxNumberCashFlow +
-          ' años',
-      )
+      if (!inLoop) {
+        alert(
+          'Probable coste excesivo de instalación en la simulación -> retorno > ' +
+            maxNumberCashFlow +
+            ' años',
+        )
+      }
     }
 
     if (coefInversion === 100) {
@@ -420,7 +455,7 @@ class Economico {
         rate = rate - delta
         if (rate < 0) {
           alert(
-            'Probable número excesivo de paneles -> mucha inversión -> retorno > 30 años',
+            'Probable coste excesivo de instalación -> mucha inversión -> retorno > 30 años',
           )
           numberOfTries = depth
         }

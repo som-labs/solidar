@@ -8,6 +8,7 @@ import BaseSolar from '../classes/BaseSolar.js'
 import Instalacion from '../classes/Instalacion.js'
 import Rendimiento from '../classes/Rendimiento.js'
 import TipoConsumo from '../classes/TipoConsumo.js'
+import Bateria from '../classes/Bateria.js'
 import Consumo from '../classes/Consumo.js'
 import Economico from '../classes/Economico.js'
 import calculaResultados from '../classes/calculaResultados.js'
@@ -105,6 +106,9 @@ async function exportProject() {
   TCB.datosProyecto.TipoConsumo.forEach((tipo) => {
     delete tipo.ficheroCSV
   })
+
+  TCB.datosProyecto.bateria = TCB.bateria
+  TCB.datosProyecto.statsSinBateria = TCB.statsSinBateria
 
   // Guardamos condiciones economicas no almacenadas en el objeto Economico
   TCB.datosProyecto.tiempoSubvencionIBI = TCB.tiempoSubvencionIBI
@@ -244,7 +248,8 @@ async function importProject(fichero) {
   const datosImportar = await obtenerDatos(fichero)
 
   // Check solimp version to check if compatible
-  if (datosImportar.version[0] !== '4') {
+  const version = parseFloat(datosImportar.version[0])
+  if (version < 4) {
     return { status: false, error: 'MSG_problemaVersion' }
   }
 
@@ -303,6 +308,9 @@ async function importProject(fichero) {
     TCB.cuotaHucha = datosImportar.cuotaHucha
     TCB.version = datosImportar.version
   }
+
+  TCB.bateria = datosImportar.bateria ? new Bateria(datosImportar.bateria) : null
+  TCB.statsSinBateria = datosImportar.statsSinBateria
 
   importLocalizacion(datosImportar)
   importTipoConsumo(datosImportar)

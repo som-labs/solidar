@@ -84,11 +84,12 @@ export default function GraphAlternatives() {
         // Se realizan todos los calculos
         calculaResultados()
 
-        TCB.economico = new Economico()
+        TCB.economico = new Economico(true)
         UTIL.debugLog('calculaResultados - economico global ', TCB.economico)
 
         if (TCB.economico.periodoAmortizacion > 0) {
           // Se extraen los valores de las variables que forman parte del grafico
+          // En el caso de baterias se considera que las cargas de la bateria son autoconsumo
           paneles.push(intento)
           autoconsumo.push((TCB.balance.autoconsumo / TCB.produccion.totalAnual) * 100)
           autosuficiencia.push((TCB.balance.autoconsumo / TCB.consumo.totalAnual) * 100)
@@ -107,7 +108,7 @@ export default function GraphAlternatives() {
     }
 
     calculaResultados()
-    TCB.economico = new Economico()
+    TCB.economico = new Economico(true)
 
     //Buscamos punto en el que la produccion represente el 80% del consumo anual total para definir el limite subvencion EU
     let i = 0
@@ -135,6 +136,11 @@ export default function GraphAlternatives() {
       name: 'TIR(%)',
       yaxis: 'y',
       type: 'scatter',
+      hovertemplate:
+          'Paneles: %{x}<br>' +
+          '%{fullData.name}' +
+          ': %{y:.0f}<br>' +
+          '<extra></extra>',
     }
 
     var trace_autosuficiencia = {
@@ -143,6 +149,11 @@ export default function GraphAlternatives() {
       name: t('Autosuficiencia') + '(%)',
       yaxis: 'y',
       type: 'scatter',
+      hovertemplate:
+          'Paneles: %{x}<br>' +
+          '%{fullData.name}' +
+          ': %{y:.0f}<br>' +
+          '<extra></extra>',
     }
 
     var trace_autoconsumo = {
@@ -151,22 +162,37 @@ export default function GraphAlternatives() {
       name: t('Autoconsumo') + '(%)',
       yaxis: 'y',
       type: 'scatter',
+      hovertemplate:
+          'Paneles: %{x}<br>' +
+          '%{fullData.name}' +
+          ': %{y:.0f}<br>' +
+          '<extra></extra>',
     }
 
     var trace_precioInstalacion = {
       x: paneles,
       y: precioInstalacion,
-      name: t('Inversion') + '(€)',
+      name: t('ECONOMIC_BALANCE.LABEL_INVERSION') + '(€)',
       yaxis: 'y2',
       type: 'scatter',
+            hovertemplate:
+          'Paneles: %{x}<br>' +
+          '%{fullData.name}' +
+          ': %{y:.0f}<br>' +
+          '<extra></extra>',
     }
 
     var trace_ahorroAnual = {
       x: paneles,
       y: ahorroAnual,
-      name: t('Ahorro') + '(€)',
+      name: t('ECONOMIC_BALANCE.LABEL_AHORRO') + '(€)',
       yaxis: 'y2',
       type: 'scatter',
+      hovertemplate:
+          'Paneles: %{x}<br>' +
+          '%{fullData.name}' +
+          ': %{y:.0f}<br>' +
+          '<extra></extra>',
     }
 
     setTraces([

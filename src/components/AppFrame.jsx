@@ -9,6 +9,7 @@ import PagesMenu from './PagesMenu'
 import PagesButtons from './PagesButtons'
 import Footer from './Footer'
 
+
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ScrollRestoration } from 'react-router-dom'
@@ -38,7 +39,16 @@ export default function AppFrame({ children }) {
 
   const title = 'Solidar Energia'
   const logo = '/logo.png'
+
   const pages = [
+    // {
+    //   text: t('APP_FRAME.PAGE_HOME'),
+    //   path: '/',
+    // },
+    // {
+    //   text: t('APP_FRAME.PAGE_SIMULATORS'),
+    //   path: '/simulator',
+    // },
     // {
     //   text: t('APP_FRAME.PAGE_HOME'),
     //   path: '/',
@@ -52,7 +62,7 @@ export default function AppFrame({ children }) {
       path: '/about',
     },
   ]
-  console.log('inLineHelp', inLineHelp)
+
   return (
     <>
       <ScrollRestoration /> {/* Scroll up on page switch */}
@@ -104,6 +114,7 @@ export default function AppFrame({ children }) {
             }}
           />
           {/* Tool buttons */}
+          {/* <ColorModeButton /> */}
           {/* <ColorModeButton /> */}
           <LanguageMenu />
           <ParametersMenu />

@@ -171,6 +171,14 @@ const campos = {
   TIR: { unidad: '%', decimales: 1, salvar: false, mostrar: true },
   precioInstalacion: { unidad: ' €', decimales: 0, salvar: true, mostrar: true },
   precioInstalacionCorregido: { unidad: ' €', decimales: 0, salvar: true, mostrar: true },
+  /* Bateria */
+
+  capacidad: { unidad: ' kWh', decimales: 1, salvar: true, mostrar: true },
+  socMax: { unidad: ' ', decimales: 2, salvar: true, mostrar: true },
+  socMin: { unidad: ' ', decimales: 2, salvar: true, mostrar: true },
+  eficiencia: { unidad: ' ', decimales: 2, salvar: true, mostrar: true },
+  maxCargaKw: { unidad: ' kWh', decimales: 2, salvar: true, mostrar: true },
+  maxDescargaKw: { unidad: ' kWh', decimales: 2, salvar: true, mostrar: true },
 
   /* Globales */
   areaTotal: { unidad: ' m²', decimales: 2, salvar: true, mostrar: true },
@@ -278,8 +286,6 @@ const returnFloat = (value) => {
 const decimalSeparator = (1.1).toLocaleString().substring(1, 2)
 
 const ValidateDecimal = (language, inputValue) => {
-  const number = 1.1
-  const decimalSeparator = number.toLocaleString(language).substring(1, 2)
   const decimalRegex = new RegExp(`^\\d*\\${decimalSeparator}?\\d*$`)
   return decimalRegex.test(inputValue)
 }
@@ -516,6 +522,7 @@ async function loadFromCSV(csvFile, aThis, options) {
       },
 
       transform: (value, header) => {
+        // console.log('Header transformado: ' + header)
         // Convert 'consumo' column to float
         if (header === 'consumo') {
           return parseFloat(value.replace(',', '.'))
@@ -562,6 +569,7 @@ async function loadFromCSV(csvFile, aThis, options) {
 
       complete: (results) => {
         // Check if the header row contains both "Name" and "Value" headers
+
         const headers = results.meta.fields
         let chkHeaders = true
         let failHdr = []
@@ -809,7 +817,7 @@ function dumpData(nombre, idxTable, dataTable) {
  * @returns {string} valor formateado segun definición de UTIL.campos
  */
 function formatoValor(campo, valor, unidadFinal) {
-  if (valor === undefined) return undefined
+  if (valor === null || valor === undefined) return '—'
 
   const dato = campos[campo]
   /*      console.log(dato); 
@@ -1077,6 +1085,15 @@ function round2Decimales(numero) {
   return +(Math.round(numero + 'e+2') + 'e-2')
 }
 
+/** En caso de que el separador decimal del numero sea ',' lo cambia por '.' para poder operar con el numero. Se usa en SLDRInputField para que los onChange reciban los numeros con .
+ *
+ * @param {Number} numero EL número a redondear
+ * @returns {Number} El valor del argumento numero a dos decimales
+ */
+const withNormalized = (handler) => (ev) => {
+  handler(ev.target.value.replace(decimalSeparator, '.'))
+}
+
 /** Nuestra el texto en el campo cuyo id es campo
  *
  * @param {string} campo Identificacion del nodo del DOM donde mostrar el texto
@@ -1153,14 +1170,17 @@ async function cargaTarifasDesdeSOM() {
     respuesta = await fetch(_url, { ...options, signal })
     clearTimeout(timeoutId)
     //
-
+    let precios
     if (respuesta.status === 200) {
       txtTarifas = await respuesta.text()
       if (txtTarifas.includes('error')) throw new Error(txtTarifas)
-      else
-        TCB.tarifas['2.0TD'].precios = txtTarifas.split(',').map((t) => {
+      else {
+        precios = txtTarifas.split(',').map((t) => {
           return parseFloat(t)
         })
+        TCB.tarifas['2.0TD'].precios = precios.slice(0, 4)
+        TCB.tarifas['2.0TD'].potencia = precios.slice(4, 6)
+      }
     }
     debugLog('Success Tarifas 2.0TD desde SOM', { txtTarifas })
 
@@ -1170,21 +1190,21 @@ async function cargaTarifasDesdeSOM() {
       txtTarifas = await respuesta.text()
       if (txtTarifas.includes('error')) throw new Error(txtTarifas)
       else {
-        TCB.tarifas['3.0TD-Peninsula'].precios = txtTarifas.split(',').map((t) => {
+        precios = txtTarifas.split(',').map((t) => {
           return parseFloat(t)
         })
-        TCB.tarifas['3.0TD-Ceuta'].precios = txtTarifas.split(',').map((t) => {
-          return parseFloat(t)
-        })
-        TCB.tarifas['3.0TD-Melilla'].precios = txtTarifas.split(',').map((t) => {
-          return parseFloat(t)
-        })
-        TCB.tarifas['3.0TD-Illes Balears'].precios = txtTarifas.split(',').map((t) => {
-          return parseFloat(t)
-        })
-        TCB.tarifas['3.0TD-Canarias'].precios = txtTarifas.split(',').map((t) => {
-          return parseFloat(t)
-        })
+        const preciosEnergia = precios.slice(0, 7)
+        const preciosPotencia = precios.slice(7, 13)
+        TCB.tarifas['3.0TD-Peninsula'].precios = [...preciosEnergia]
+        TCB.tarifas['3.0TD-Peninsula'].potencia = [...preciosPotencia]
+        TCB.tarifas['3.0TD-Ceuta'].precios = [...preciosEnergia]
+        TCB.tarifas['3.0TD-Ceuta'].potencia = [...preciosPotencia]
+        TCB.tarifas['3.0TD-Melilla'].precios = [...preciosEnergia]
+        TCB.tarifas['3.0TD-Melilla'].potencia = [...preciosPotencia]
+        TCB.tarifas['3.0TD-Illes Balears'].precios = [...preciosEnergia]
+        TCB.tarifas['3.0TD-Illes Balears'].potencia = [...preciosPotencia]
+        TCB.tarifas['3.0TD-Canarias'].precios = [...preciosEnergia]
+        TCB.tarifas['3.0TD-Canarias'].potencia = [...preciosPotencia]
       }
     }
     debugLog('Success Tarifas 3.0TD desde SOM', { txtTarifas })
@@ -1201,6 +1221,27 @@ async function cargaTarifasDesdeSOM() {
     )
     return false
   }
+}
+
+function statsSinCeros(arr, prop) {
+  // Extraer valores válidos: números y distintos de 0
+  const valores = arr
+    .map((o) => Number(o[prop]))
+    .filter((v) => !isNaN(v) && v !== 0)
+    .sort((a, b) => a - b)
+
+  if (valores.length === 0) {
+    return { min: null, median: null, max: null }
+  }
+
+  const min = valores[0]
+  const max = valores[valores.length - 1]
+
+  const mid = Math.floor(valores.length / 2)
+  const median =
+    valores.length % 2 === 1 ? valores[mid] : (valores[mid - 1] + valores[mid]) / 2
+
+  return { min, median, max }
 }
 
 export {
@@ -1222,6 +1263,7 @@ export {
   indiceDesdeDiaMes,
   indiceDesdeFecha,
   loadFromCSV,
+  statsSinCeros,
   mensaje,
   mete,
   muestra,
@@ -1239,8 +1281,10 @@ export {
   suma,
   swapTabla,
   swapObjeto,
+  decimalSeparator,
   ValidateDecimal,
   ValidateEntero,
+  withNormalized,
   campos,
 }
 window.dumpData = dumpData

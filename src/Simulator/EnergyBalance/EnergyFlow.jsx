@@ -40,29 +40,58 @@ export default function EnergyFlow(props) {
     'stroke: black; border-radius: 1em; fill:' + theme.palette.balance.excedente
   const stProduccion =
     'stroke: black; border-radius: 1em; fill:' + theme.palette.balance.produccion
+  const stPerdidas =
+    'stroke: black; border-radius: 1em; fill:' + theme.palette.balance.perdidas
+  const stBateria =
+    'stroke: black; border-radius: 1em; fill:' + theme.palette.balance.bateria
   const stTitulo = 'font-size: 13px; text-anchor: middle; dominant-baseline: middle'
 
-  const { consumo, produccion, deficit, autoconsumo, excedente } = props.yearlyData
+  const {
+    consumo,
+    produccion,
+    deficit,
+    autoconsumo,
+    excedente,
+    cargas,
+    descargas,
+    perdidas,
+  } = props.yearlyData
 
+  // useEffect(() => {
+  //   if (grafResumen.current) {
+  //     setAnchoPanel(grafResumen.current.getBoundingClientRect().width)
+  //     setLeftMargin(grafResumen.current.getBoundingClientRect().width * 0.05)
+  //     setDibujo(true)
+  //   }
+  // }, [])
   useEffect(() => {
-    if (grafResumen.current) {
-      setAnchoPanel(grafResumen.current.getBoundingClientRect().width * 0.9)
-      setLeftMargin(grafResumen.current.getBoundingClientRect().width * 0.05)
+    if (!grafResumen.current) return
+
+    const observer = new ResizeObserver((entries) => {
+      const ancho = entries[0].contentRect.width // contentRect ya excluye padding
+      setAnchoPanel(ancho)
+      setLeftMargin(ancho * 0.05)
       setDibujo(true)
-    }
+    })
+
+    observer.observe(grafResumen.current)
+    return () => observer.disconnect()
   }, [])
 
   if (dibujo) {
     bar.current.innerHTML = ''
     var altoLinea = 25
-    const anchoEnergia = autoconsumo + deficit + excedente
-    const scale = anchoPanel / anchoEnergia
+    const anchoEnergia = consumo + excedente
+    const scale = (anchoPanel * 0.9) / anchoEnergia
 
     const wConsumo = consumo * scale
     const wProduccion = produccion * scale
     const wDeficit = deficit * scale
-    const wAutoconsumo = autoconsumo * scale
+    const wAutoconsumo = (autoconsumo - cargas) * scale
     const wExcedente = excedente * scale
+    const wCargas = cargas * scale
+    const wDescargas = descargas * scale
+    const wPerdidas = perdidas * scale
 
     let linea
     let gSymbol
@@ -84,7 +113,7 @@ export default function EnergyFlow(props) {
 
     _drawRectText(
       bar.current,
-      leftMargin + wDeficit + wAutoconsumo,
+      leftMargin + wConsumo,
       linea,
       wExcedente,
       t('ENERGY_BALANCE.LABEL_EXCEDENTE_ANUAL'),
@@ -93,10 +122,20 @@ export default function EnergyFlow(props) {
     )
 
     gSymbol = graficoExcedente.current
-    gSymbol.style.left =
-      (leftMargin + wDeficit + wAutoconsumo + wExcedente / 2 - 150).toFixed(0) + 'px'
+    gSymbol.style.left = (leftMargin + wConsumo + wExcedente / 2 - 150).toFixed(0) + 'px'
     gSymbol.style.display = 'inline-block'
 
+    // if (TCB.bateria) {
+    //   _drawRectText(
+    //     bar.current,
+    //     leftMargin + wConsumo + wExcedente,
+    //     linea,
+    //     wPerdidas,
+    //     t('ENERGY_BALANCE.LABEL_PERDIDAS'),
+    //     stPerdidas,
+    //     stTitulo,
+    //   )
+    // }
     linea = 2
     _drawRectText(
       bar.current,
@@ -109,7 +148,7 @@ export default function EnergyFlow(props) {
     )
     _drawRectText(
       bar.current,
-      leftMargin + wDeficit + wAutoconsumo,
+      leftMargin + wConsumo,
       linea,
       wExcedente,
       UTIL.formatoValor('energia', excedente),
@@ -132,18 +171,29 @@ export default function EnergyFlow(props) {
       leftMargin + wDeficit,
       linea,
       wAutoconsumo,
-      UTIL.formatoValor('porciento', (autoconsumo / consumo) * 100),
+      UTIL.formatoValor('porciento', ((autoconsumo - cargas) / consumo) * 100),
       stAutoconsumo,
       stTitulo,
     )
+    if (TCB.bateria) {
+      _drawRectText(
+        bar.current,
+        leftMargin + wDeficit + wAutoconsumo,
+        linea,
+        wDescargas,
+        UTIL.formatoValor('porciento', (descargas / consumo) * 100),
+        stBateria,
+        stTitulo,
+      )
+    }
     _drawArrow(
       bar.current,
-      leftMargin + wConsumo + wExcedente / 2 - 10,
+      leftMargin + wConsumo + wExcedente / 2 - 25,
       linea,
       4,
       'Excedente',
     )
-    _drawArrow(bar.current, leftMargin + wDeficit / 2 - 10, linea + 1, 4, 'Deficit')
+    _drawArrow(bar.current, leftMargin + wDeficit / 2 - 15, linea + 1, 4, 'Deficit')
 
     linea = 5
     _drawElipseText(
@@ -151,10 +201,39 @@ export default function EnergyFlow(props) {
       leftMargin + wDeficit + wAutoconsumo / 2,
       linea,
       wAutoconsumo / 2,
-      [t('ENERGY_BALANCE.LABEL_AUTOCONSUMO'), UTIL.formatoValor('energia', autoconsumo)],
+      [
+        t('ENERGY_BALANCE.LABEL_AUTOCONSUMO'),
+        UTIL.formatoValor('energia', autoconsumo - cargas),
+      ],
       stAutoconsumo,
       stTitulo,
     )
+
+    if (TCB.bateria) {
+      _drawElipseText(
+        bar.current,
+        leftMargin + wDeficit + wAutoconsumo + wDescargas / 2,
+        linea,
+        wDescargas / 2,
+        [
+          UTIL.formatoValor('energia', descargas),
+          t('ENERGY_BALANCE.LABEL_BATERIA'),
+          UTIL.formatoValor('energia', cargas),
+        ],
+        stBateria,
+        stTitulo,
+      )
+
+      _drawRectText(
+        bar.current,
+        leftMargin + wConsumo,
+        linea,
+        wPerdidas,
+        UTIL.formatoValor('energia', cargas - descargas),
+        stPerdidas,
+        stTitulo,
+      )
+    }
 
     linea = 7
     _drawRectText(
@@ -162,20 +241,50 @@ export default function EnergyFlow(props) {
       leftMargin + wDeficit,
       linea,
       wAutoconsumo,
-      UTIL.formatoValor('porciento', (autoconsumo / produccion) * 100),
+      UTIL.formatoValor('porciento', ((autoconsumo - cargas) / produccion) * 100),
       stAutoconsumo,
       stTitulo,
     )
+    if (TCB.bateria) {
+      _drawRectText(
+        bar.current,
+        leftMargin + wDeficit + wAutoconsumo,
+        linea,
+        wDescargas + wPerdidas,
+        UTIL.formatoValor('porciento', ((cargas + perdidas) / produccion) * 100),
+        stBateria,
+        stTitulo,
+      )
+      // _drawRectText(
+      //   bar.current,
+      //   leftMargin + wDeficit + wAutoconsumo + wCargas,
+      //   linea,
+      //   wPerdidas,
+      //   UTIL.formatoValor('porciento', (perdidas / produccion) * 100),
+      //   stPerdidas,
+      //   stTitulo,
+      // )
+    }
     _drawRectText(
       bar.current,
-      leftMargin + wDeficit + wAutoconsumo,
+      leftMargin + wDeficit + wAutoconsumo + wCargas,
       linea,
       wExcedente,
       UTIL.formatoValor('porciento', (excedente / produccion) * 100),
       stExcedente,
       stTitulo,
     )
-
+    // if (TCB.bateria) {
+    //   _drawRectText(
+    //     bar.current,
+    //     leftMargin + wDeficit + wAutoconsumo + wDescargas + wExcedente,
+    //     linea,
+    //     wPerdidas,
+    //     UTIL.formatoValor('porciento', (perdidas / produccion) * 100),
+    //     stPerdidas,
+    //     stTitulo,
+    //   )
+    // }
     linea = 8
     _drawRectText(
       bar.current,
@@ -371,6 +480,7 @@ function _drawElipseText(svg, x, linea, ancho, texto, estiloR, estiloT) {
   // variable for the namespace
   const svgns = 'http://www.w3.org/2000/svg'
   const altoLinea = 25
+  const nLineas = texto.length
 
   let y = (linea - 1) * altoLinea + altoLinea / 2
 
@@ -382,19 +492,30 @@ function _drawElipseText(svg, x, linea, ancho, texto, estiloR, estiloT) {
   rect.setAttribute('ry', (3 * altoLinea) / 2)
   svg.appendChild(rect)
 
-  let labelText = document.createElementNS(svgns, 'text')
-  labelText.setAttribute('style', estiloT)
-  labelText.setAttribute('x', x)
-  labelText.setAttribute('y', y - altoLinea / 2)
-  labelText.textContent = texto[0]
-  svg.appendChild(labelText)
+  // let labelText = document.createElementNS(svgns, 'text')
+  // labelText.setAttribute('style', estiloT)
+  // labelText.setAttribute('x', x)
+  // labelText.setAttribute('y', y - altoLinea / 2)
+  // labelText.textContent = texto[0]
+  // svg.appendChild(labelText)
 
-  let valueText = document.createElementNS(svgns, 'text')
-  valueText.setAttribute('style', estiloT)
-  valueText.setAttribute('x', x)
-  valueText.setAttribute('y', y + altoLinea / 2)
-  valueText.textContent = texto[1]
-  svg.appendChild(valueText)
+  // let valueText = document.createElementNS(svgns, 'text')
+  // valueText.setAttribute('style', estiloT)
+  // valueText.setAttribute('x', x)
+  // valueText.setAttribute('y', y + altoLinea / 2)
+  // valueText.textContent = texto[1]
+  // svg.appendChild(valueText)
+
+  // Repartir líneas centradas verticalmente
+  texto.forEach((lineasTexto, i) => {
+    const offsetY = (i - (nLineas - 1) / 2) * altoLinea
+    let textEl = document.createElementNS(svgns, 'text')
+    textEl.setAttribute('style', estiloT)
+    textEl.setAttribute('x', x)
+    textEl.setAttribute('y', y + offsetY)
+    textEl.textContent = lineasTexto
+    svg.appendChild(textEl)
+  })
 }
 
 function _drawArrow(svg, x, linea, lineas, tipoFlecha) {
