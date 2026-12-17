@@ -1281,7 +1281,6 @@ export {
   suma,
   swapTabla,
   swapObjeto,
-  decimalSeparator,
   ValidateDecimal,
   ValidateEntero,
   withNormalized,

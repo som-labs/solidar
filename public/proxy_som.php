@@ -17,14 +17,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 
     exit(0);
 }
+// Acmbio endpoint tarifas Som energia
+// $urlBase = 'https://apinergia.somenergia.coop/tariff?';
+$urlBase = 'https://api.somenergia.coop/data/tariff?';
 
-$urlBase = 'https://apinergia.somenergia.coop/tariff?';
 if(isset($_GET['nombre']))
 {
 	$nombre = $_GET['nombre'];
 }
 
-    $url = $urlBase . 'type=' . $nombre;
+    $url = $urlBase . 'tariff=' . $nombre;
 
     //Initialize cURL.
     $ch = curl_init();
@@ -41,14 +43,15 @@ if(isset($_GET['nombre']))
     //Print the data out onto the page.
     $tarifa = json_decode($serviceData);
 
-    if ($tarifa->count > 0) {
-        $tmp = $tarifa->data[0]->prices->current->autoconsumo->P1->value . ",";
-        foreach($tarifa->data as $unidad) {
-            foreach($unidad->prices->current->activeEnergy as $clave=>$valor) {
-                $tmp = $tmp . $valor->value . ",";
-            }
-            echo substr($tmp, 0, -1);
+    if ($tarifa->state == true) {
+        $tmp = $tarifa->data->current->excedent_autoconsum->P1->value . ",";
+        foreach($tarifa->data->current->energia as $clave=>$valor) {
+            $tmp = $tmp . $valor->value . ",";
         }
+        foreach($tarifa->data->current->potencia as $clave=>$valor) {
+            $tmp = $tmp . $valor->value . ",";
+        }
+        echo substr($tmp, 0, -1);
     } else {
         echo 'error:' . $serviceData;
     }
